@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -43,6 +43,16 @@ interface Props {
 
 export function Viewer3D({ plan, fitSignal, design, compact = false }: Props) {
   const [cutaway, setCutaway] = useState(Boolean(design))
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const saveImage = () => {
+    const canvas = containerRef.current?.querySelector('canvas')
+    if (!canvas) return
+    const a = document.createElement('a')
+    a.href = canvas.toDataURL('image/png')
+    a.download = design ? `room-${design.style.id}.png` : 'room.png'
+    a.click()
+  }
   const colors = design ? { ...COLORS, wall: design.style.palette.wall, floor: design.style.palette.floor } : COLORS
   const boxes = useMemo(() => {
     const all = buildBoxes(plan)
@@ -64,10 +74,12 @@ export function Viewer3D({ plan, fitSignal, design, compact = false }: Props) {
   }, [fitSignal])
 
   return (
-    <div className="viewer3d">
+    <div className="viewer3d" ref={containerRef}>
       <Canvas
         key={fitSignal}
-        shadows
+        shadows="soft"
+        // Keep the last frame so it can be saved as an image.
+        gl={{ preserveDrawingBuffer: !compact }}
         frameloop={compact ? 'demand' : 'always'}
         dpr={compact ? 1 : [1, 2]}
         camera={{ position: [view.target[0] + 5, 8, view.target[2] + 8], fov: FOV, near: 0.1, far: 300 }}
@@ -101,6 +113,9 @@ export function Viewer3D({ plan, fitSignal, design, compact = false }: Props) {
       </Canvas>
       {!compact && (
       <div className="viewer-controls">
+        <button onClick={saveImage} title="今の見た目をPNG画像で保存します">
+          画像を保存
+        </button>
         <button className={cutaway ? 'active' : ''} onClick={() => setCutaway((c) => !c)} title="壁を低くして室内を見やすくします">
           壁を低く
         </button>
