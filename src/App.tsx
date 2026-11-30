@@ -12,14 +12,16 @@ import type { Point } from './plan/types'
 
 // Three.js is large; load it only when the 3D view is shown.
 const Viewer3D = lazy(() => import('./viewer/Viewer3D').then((m) => ({ default: m.Viewer3D })))
+const Proposals = lazy(() => import('./viewer/Proposals').then((m) => ({ default: m.Proposals })))
 
 const TOOLS: Tool[] = ['select', 'wall', 'door', 'window']
 
-type ViewMode = '2d' | 'split' | '3d'
+type ViewMode = '2d' | 'split' | '3d' | 'ideas'
 const VIEW_MODES: { mode: ViewMode; label: string }[] = [
   { mode: '2d', label: '2D' },
   { mode: 'split', label: '2D + 3D' },
   { mode: '3d', label: '3D' },
+  { mode: 'ideas', label: '✨ インテリア提案' },
 ]
 
 const initialPlan = () => {
@@ -163,9 +165,16 @@ export default function App() {
         </div>
       </header>
 
-      <main className="workspace">
+      <main className={viewMode === 'ideas' ? 'workspace no-sidebar' : 'workspace'}>
         <div className={`views view-${viewMode}`}>
-          {viewMode !== '3d' && (
+          {viewMode === 'ideas' && (
+            <div className="pane">
+              <Suspense fallback={<p className="viewer-note">読み込み中…</p>}>
+                <Proposals plan={plan} />
+              </Suspense>
+            </div>
+          )}
+          {(viewMode === '2d' || viewMode === 'split') && (
             <div className="pane">
               <Editor
                 plan={plan}
@@ -179,7 +188,7 @@ export default function App() {
               />
             </div>
           )}
-          {viewMode !== '2d' && (
+          {(viewMode === '3d' || viewMode === 'split') && (
             <div className="pane">
               <Suspense fallback={<p className="viewer-note">3Dビューを読み込み中…</p>}>
                 <Viewer3D plan={plan} fitSignal={fitSignal} />
@@ -187,9 +196,11 @@ export default function App() {
             </div>
           )}
         </div>
+{viewMode !== 'ideas' && (
         <aside className="sidebar">
           <PropertiesPanel plan={plan} selection={validSelection} dispatch={dispatch} onDelete={deleteSelection} />
         </aside>
+        )}
       </main>
 
       <footer className="statusbar">
