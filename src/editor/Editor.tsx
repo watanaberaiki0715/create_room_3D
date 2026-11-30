@@ -150,8 +150,31 @@ export function Editor({ plan, dispatch, tool, selection, onSelect, showDimensio
   const snapForWall = (raw: Point, free: boolean): Point => {
     const ep = snapEndpoint(raw)
     if (ep) return ep
-    if (chain && !free) return snapAngle(chain.start, raw)
+    if (chain && !free) return alignToEndpoints(snapAngle(chain.start, raw), chain.start)
     return snapToGrid(raw, GRID_SIZE)
+  }
+
+  /**
+   * For horizontal/vertical segments, line the free coordinate up with a nearby existing
+   * endpoint so rooms close squarely instead of being off by a few centimetres.
+   */
+  const alignToEndpoints = (p: Point, from: Point): Point => {
+    const range = SNAP_PX / view.scale
+    const horizontal = Math.abs(p.y - from.y) < 0.5
+    const vertical = Math.abs(p.x - from.x) < 0.5
+    if (!horizontal && !vertical) return p
+    const candidates = [...plan.walls.flatMap((w) => [w.a, w.b]), ...(chain ? [chain.origin] : [])]
+    let best: number | null = null
+    let bestD = range
+    for (const q of candidates) {
+      const d = horizontal ? Math.abs(q.x - p.x) : Math.abs(q.y - p.y)
+      if (d <= bestD) {
+        best = horizontal ? q.x : q.y
+        bestD = d
+      }
+    }
+    if (best === null) return p
+    return horizontal ? { x: best, y: p.y } : { x: p.x, y: best }
   }
 
   const openingPreview = (raw: Point, kind: OpeningKind): Opening | null => {

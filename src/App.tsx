@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 import { Editor } from './editor/Editor'
 import { PropertiesPanel } from './editor/PropertiesPanel'
 import { TOOL_LABELS } from './editor/types'
@@ -10,7 +10,17 @@ import { downloadPlan, loadFromBrowser, parsePlan, saveToBrowser } from './plan/
 import { emptyPlan } from './plan/types'
 import type { Point } from './plan/types'
 
+// Three.js is large; load it only when the 3D view is shown.
+const Viewer3D = lazy(() => import('./viewer/Viewer3D').then((m) => ({ default: m.Viewer3D })))
+
 const TOOLS: Tool[] = ['select', 'wall', 'door', 'window']
+
+type ViewMode = '2d' | 'split' | '3d'
+const VIEW_MODES: { mode: ViewMode; label: string }[] = [
+  { mode: '2d', label: '2D' },
+  { mode: 'split', label: '2D + 3D' },
+  { mode: '3d', label: '3D' },
+]
 
 const initialPlan = () => {
   const saved = loadFromBrowser()
@@ -28,6 +38,7 @@ export default function App() {
   const [selection, setSelection] = useState<Selection>(null)
   const [showDimensions, setShowDimensions] = useState(true)
   const [fitSignal, setFitSignal] = useState(0)
+  const [viewMode, setViewMode] = useState<ViewMode>('split')
   const [cursor, setCursor] = useState<Point | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -119,6 +130,13 @@ export default function App() {
             やり直す
           </button>
         </div>
+        <div className="group" role="group" aria-label="表示">
+          {VIEW_MODES.map(({ mode, label }) => (
+            <button key={mode} className={viewMode === mode ? 'active' : ''} onClick={() => setViewMode(mode)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="group">
           <button onClick={() => setFitSignal((n) => n + 1)}>全体表示</button>
           <label className="toggle">
@@ -146,16 +164,29 @@ export default function App() {
       </header>
 
       <main className="workspace">
-        <Editor
-          plan={plan}
-          dispatch={dispatch}
-          tool={tool}
-          selection={validSelection}
-          onSelect={setSelection}
-          showDimensions={showDimensions}
-          fitSignal={fitSignal}
-          onCursor={setCursor}
-        />
+        <div className={`views view-${viewMode}`}>
+          {viewMode !== '3d' && (
+            <div className="pane">
+              <Editor
+                plan={plan}
+                dispatch={dispatch}
+                tool={tool}
+                selection={validSelection}
+                onSelect={setSelection}
+                showDimensions={showDimensions}
+                fitSignal={fitSignal}
+                onCursor={setCursor}
+              />
+            </div>
+          )}
+          {viewMode !== '2d' && (
+            <div className="pane">
+              <Suspense fallback={<p className="viewer-note">3Dビューを読み込み中…</p>}>
+                <Viewer3D plan={plan} fitSignal={fitSignal} />
+              </Suspense>
+            </div>
+          )}
+        </div>
         <aside className="sidebar">
           <PropertiesPanel plan={plan} selection={validSelection} dispatch={dispatch} onDelete={deleteSelection} />
         </aside>
