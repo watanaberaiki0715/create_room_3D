@@ -1,3 +1,5 @@
+export type FloorType = 'wood' | 'tile' | 'concrete'
+
 export type StyleId = 'nordic' | 'modern' | 'japandi' | 'industrial'
 
 export interface StylePalette {
@@ -20,6 +22,7 @@ export interface Style {
   name: string
   description: string
   palette: StylePalette
+  floorType: FloorType
   /** Furniture tweaks: low Japanese-style furniture, chunky frames... */
   lowFurniture: boolean
   /** How many plants to try to place per room. */
@@ -41,6 +44,7 @@ export const STYLES: Style[] = [
       metal: '#2f2f2f',
       plant: '#5f8a55',
     },
+    floorType: 'wood',
     lowFurniture: false,
     plants: 2,
   },
@@ -50,7 +54,7 @@ export const STYLES: Style[] = [
     description: 'モノトーンにネイビーの差し色、シャープな印象',
     palette: {
       wall: '#f1f1f0',
-      floor: '#8d8780',
+      floor: '#b3aea7',
       fabric: '#3c4250',
       accent: '#2b4c7e',
       rug: '#d4d4d2',
@@ -58,6 +62,7 @@ export const STYLES: Style[] = [
       metal: '#c9c9c9',
       plant: '#47704a',
     },
+    floorType: 'tile',
     lowFurniture: false,
     plants: 1,
   },
@@ -75,6 +80,7 @@ export const STYLES: Style[] = [
       metal: '#3a3430',
       plant: '#55734a',
     },
+    floorType: 'wood',
     lowFurniture: true,
     plants: 1,
   },
@@ -92,6 +98,7 @@ export const STYLES: Style[] = [
       metal: '#1f1f1f',
       plant: '#4f7244',
     },
+    floorType: 'concrete',
     lowFurniture: false,
     plants: 2,
   },
